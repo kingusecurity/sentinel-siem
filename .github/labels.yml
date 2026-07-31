@@ -1,0 +1,182 @@
+# ──────────────────────────────────────────────────────────────
+# Sentinel SIEM — GitHub Labels
+# Recommended label taxonomy for issues and PRs.
+# Use: gh label create <name> --color <color> --description <desc>
+# ──────────────────────────────────────────────────────────────
+
+# ── Type Labels ──────────────────────────────────────────────
+# These categorize the nature of the issue or PR.
+
+- name: bug
+  color: "d73a4a"
+  description: "Something isn't working"
+
+- name: enhancement
+  color: "a2eeef"
+  description: "New feature or request"
+
+- name: documentation
+  color: "0075ca"
+  description: "Improvements or additions to documentation"
+
+- name: security
+  color: "e11d48"
+  description: "Security vulnerability or concern"
+
+- name: performance
+  color: "fbca04"
+  description: "Performance improvement or issue"
+
+- name: refactor
+  color: "ededed"
+  description: "Code refactoring without functional changes"
+
+- name: dependency
+  color: "0366d6"
+  description: "Dependency update or issue"
+
+- name: ci
+  color: "d4c5f9"
+  description: "CI/CD pipeline changes"
+
+- name: infrastructure
+  color: "c5def5"
+  description: "Infrastructure and deployment changes"
+
+# ── Priority Labels ──────────────────────────────────────────
+# These indicate urgency and scheduling priority.
+
+- name: "priority: critical"
+  color: "b60205"
+  description: "Must be fixed immediately — production down or data loss"
+
+- name: "priority: high"
+  color: "d93f0b"
+  description: "Should be fixed in current sprint"
+
+- name: "priority: medium"
+  color: "fbca04"
+  description: "Should be fixed, but not urgent"
+
+- name: "priority: low"
+  color: "0e8a16"
+  description: "Nice to have, schedule when convenient"
+
+# ── Status Labels ────────────────────────────────────────────
+# These track the workflow state.
+
+- name: triage
+  color: "ededed"
+  description: "Needs initial review and categorization"
+
+- name: "status: in progress"
+  color: "0075ca"
+  description: "Currently being worked on"
+
+- name: "status: blocked"
+  color: "d73a4a"
+  description: "Blocked by dependency or decision"
+
+- name: "status: needs review"
+  color: "fbca04"
+  description: "Ready for code or design review"
+
+- name: "status: needs info"
+  color: "d73a4a"
+  description: "Awaiting additional information from reporter"
+
+- name: "status: stale"
+  color: "ededed"
+  description: "No activity for 30+ days"
+
+# ── Component Labels ─────────────────────────────────────────
+# These identify the affected part of the system.
+
+- name: "area: backend"
+  color: "1d76db"
+  description: "Python / FastAPI / SQLAlchemy"
+
+- name: "area: frontend"
+  color: "0075ca"
+  description: "React / TypeScript / Vite"
+
+- name: "area: database"
+  color: "c2e0c6"
+  description: "PostgreSQL / migrations / data"
+
+- name: "area: auth"
+  color: "e11d48"
+  description: "Authentication and authorization"
+
+- name: "area: api"
+  color: "1d76db"
+  description: "API endpoints and routing"
+
+- name: "area: docker"
+  color: "0db7ed"
+  description: "Docker and containerization"
+
+- name: "area: ci"
+  color: "d4c5f9"
+  description: "GitHub Actions and CI/CD"
+
+- name: "area: docs"
+  color: "0075ca"
+  description: "Documentation"
+
+# ── Size Labels ──────────────────────────────────────────────
+# These indicate the scope of the change.
+
+- name: "size: xs"
+  color: "0075ca"
+  description: "Extra small — < 50 lines changed"
+
+- name: "size: s"
+  color: "0075ca"
+  description: "Small — 50-200 lines changed"
+
+- name: "size: m"
+  color: "fbca04"
+  description: "Medium — 200-500 lines changed"
+
+- name: "size: l"
+  color: "d93f0b"
+  description: "Large — 500-1000 lines changed"
+
+- name: "size: xl"
+  color: "b60205"
+  description: "Extra large — 1000+ lines changed"
+
+# ── Special Labels ───────────────────────────────────────────
+
+- name: "good first issue"
+  color: "7057ff"
+  description: "Good for newcomers"
+
+- name: "help wanted"
+  color: "008672"
+  description: "Extra attention is needed"
+
+- name: "breaking change"
+  color: "b60205"
+  description: "Introduces a breaking change"
+
+- name: "duplicate"
+  color: "cfd3d7"
+  description: "This issue or pull request already exists"
+
+- name: "wontfix"
+  color: "ffffff"
+  description: "This will not be worked on"
+
+- name: "invalid"
+  color: "e4e669"
+  description: "This doesn't seem right"
+
+- name: "question"
+  color: "d876e3"
+  description: "Further information is requested"
+
+- name: "automated"
+  color: "ededed"
+  description: "Created by automated tooling (Dependabot, etc.)"

@@ -1,6 +1,0 @@
-# Security Scan Workflow
-#
-# This workflow runs automated security scanning tools on the codebase.
-# It checks for dependencies with known vulnerabilities, secrets in the
-# repository, and code-level security issues. Results are reported as
-# annotations and workflow failures.

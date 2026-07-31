@@ -1,5 +1,0 @@
-# Docker Build Workflow
-#
-# This workflow builds Docker images for Sentinel SIEM components.
-# It tags images with the Git commit SHA and version, then pushes them
-# to the configured container registry on merge to the main branch.
