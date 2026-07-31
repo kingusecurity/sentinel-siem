@@ -1,5 +1,7 @@
 # ──────────────────────────────────────────────────────────────
-# Sentinel SIEM — Python Project Configuration
+# Sentinel SIEM — Root Project Configuration
+# Monorepo workspace root for shared tooling configuration.
+# The actual backend package lives in backend/pyproject.toml.
 # ──────────────────────────────────────────────────────────────
 
 [build-system]
@@ -11,29 +13,176 @@ name = "sentinel-siem"
 version = "0.1.0"
 description = "Enterprise Security Information and Event Management Platform"
 readme = "README.md"
-license = { text = "Proprietary" }
+license = "Proprietary"
 requires-python = ">=3.14"
 
-[tool.hatch.build.targets.wheel]
-packages = ["backend/src"]
-
+# ── Ruff ─────────────────────────────────────────────────────
+# Unified linting and formatting across all Python in the repo.
 [tool.ruff]
 target-version = "py314"
 line-length = 100
+src = ["backend/src", "backend/tests", "tests", "scripts"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
+docstring-code-format = true
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "N", "UP", "S", "B", "A", "C4", "PT", "RUF"]
+select = [
+    "E",     # pycodestyle errors
+    "W",     # pycodestyle warnings
+    "F",     # pyflakes
+    "I",     # isort (import sorting)
+    "N",     # pep8-naming
+    "UP",    # pyupgrade
+    "S",     # flake8-bandit (security)
+    "B",     # flake8-bugbear
+    "A",     # flake8-builtins
+    "C4",    # flake8-comprehensions
+    "PT",    # flake8-pytest-style
+    "RUF",   # Ruff-specific rules
+    "T20",   # flake8-print (disallow print statements)
+    "SIM",   # flake8-simplify
+    "TCH",   # flake8-type-checking (TYPE_CHECKING imports)
+    "ERA",   # eradicate (commented-out code)
+    "PGH",   # pygrep-hooks
+    "FBT",   # flake8-boolean-trap
+    "AIC",   # flake8-annotations-comprehensions
+    "ICN",   # flake8-import-conventions
+    "INP",   # flake8-no-pep420
+    "PIE",   # flake8-pie
+    "PT",    # flake8-pytest-style
+    "RSE",   # flake8-raise
+    "RET",   # flake8-return
+    "SLF",   # flake8-self
+    "TID",   # flake8-tidy-imports
+    "TRY",   # tryceratops
+    "PERF",  # perflint
+    "FURB",  # refurb
+    "FLY",   # flynt
+    "ISC",   # implicit-str-concat
+]
 
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401", "I001"]  # Allow unused imports and unsorted imports in __init__
+"tests/**" = ["S101", "S106"]     # Allow assert statements and hardcoded passwords in tests
+"scripts/**" = ["T20", "S"]       # Allow print statements and security issues in scripts
+"**/migrations/**" = ["E501"]     # Allow long lines in migration files
+
+[tool.ruff.lint.isort]
+known-first-party = ["sentinel", "app"]
+force-single-line = true
+lines-after-imports = 2
+
+[tool.ruff.lint.bandit]
+exclude_dirs = ["tests"]
+
+# ── MyPy ─────────────────────────────────────────────────────
+# Strict static type checking across the codebase.
 [tool.mypy]
 python_version = "3.14"
 strict = true
+plugins = ["pydantic.mypy"]
 
+warn_return_any = true
+warn_unused_configs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+warn_no_return = true
+warn_unreachable = true
+
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+disallow_untyped_decorators = true
+disallow_subclassing_any = true
+
+no_implicit_optional = true
+no_implicit_reexport = true
+implicit_reexport = false
+
+strict_equality = true
+strict_concatenate = true
+check_untyped_defs = true
+
+show_error_codes = true
+show_error_context = true
+show_column_numbers = true
+pretty = true
+
+# Per-module overrides for third-party libraries without type stubs
+[[tool.mypy.overrides]]
+module = [
+    "celery.*",
+    "flower.*",
+    "geoip2.*",
+    "maxminddb.*",
+]
+ignore_missing_imports = true
+
+# ── Pytest ───────────────────────────────────────────────────
+# Unified test configuration for all test suites.
 [tool.pytest.ini_options]
 testpaths = ["tests", "backend/tests"]
-asyncio_mode = "auto"
+python_files = ["test_*.py", "*_test.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
 
+addopts = [
+    "-ra",              # Show extra summary for all except passed
+    "--strict-markers",  # Disallow unregistered markers
+    "--tb=short",        # Short traceback format
+    "-q",               # Quiet output
+    "--no-header",      # Suppress header
+    "--disable-warnings", # Suppress pytest warnings in normal output
+]
+
+markers = [
+    "unit: Unit tests (fast, isolated, no external dependencies)",
+    "integration: Integration tests (may use databases, Redis, etc.)",
+    "e2e: End-to-end tests (full system, Docker required)",
+    "slow: Tests that take more than 5 seconds",
+    "security: Security-focused tests",
+]
+
+asyncio_mode = "auto"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+    "ignore::pytest.PytestUnraisableExceptionWarning",
+]
+
+# ── Coverage ─────────────────────────────────────────────────
 [tool.coverage.run]
-source = ["backend/src"]
+source = ["backend/src", "backend/app"]
+branch = true
+parallel = true
+omit = [
+    "*/tests/*",
+    "*/migrations/*",
+    "*/__pycache__/*",
+    "*/static/*",
+]
 
 [tool.coverage.report]
+precision = 2
+show_missing = true
+skip_covered = true
 fail_under = 80
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "if TYPE_CHECKING:",
+    "if __name__ == .__main__.:",
+    "raise NotImplementedError",
+    "pass",
+    "\\.\\.\\.",
+    "@overload",
+]
+
+[tool.coverage.html]
+directory = "htmlcov"
+
+[tool.coverage.xml]
+output = "coverage.xml"
