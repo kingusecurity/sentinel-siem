@@ -1,0 +1,1 @@
+"""Domain value objects that are immutable and defined by their attributes."""

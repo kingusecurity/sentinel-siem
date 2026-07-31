@@ -1,0 +1,1 @@
+"""Adapter implementations bridging infrastructure and application ports."""

@@ -1,0 +1,1 @@
+"""Domain events representing significant occurrences in the business domain."""

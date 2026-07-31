@@ -1,0 +1,1 @@
+"""End-to-end tests validating complete user workflows and system behavior."""

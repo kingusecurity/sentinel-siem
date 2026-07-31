@@ -1,0 +1,1 @@
+"""Application ports defining interfaces for driving and driven adapters."""

@@ -1,0 +1,13 @@
+# Sentinel SIEM — Production Docker Compose Configuration
+#
+# Purpose: Defines the production-grade multi-container deployment for the
+# Sentinel SIEM platform. This file orchestrates the backend, frontend, and
+# supporting services (database, message broker, etc.) with production settings.
+#
+# Contents:
+#   - Service definitions and image references
+#   - Network and volume configuration
+#   - Environment variables and secret management
+#   - Port mappings and resource limits
+#
+# Note: This is a placeholder file. No implementation code is included.

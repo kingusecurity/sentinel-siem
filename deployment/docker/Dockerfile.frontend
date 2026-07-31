@@ -1,0 +1,13 @@
+# Sentinel SIEM — Frontend Service Dockerfile
+#
+# Purpose: Defines the container image for the frontend (UI) service.
+# This Dockerfile uses a multi-stage build to build and serve the frontend
+# application from a lightweight production image.
+#
+# Contents:
+#   - Base image selection and build stage
+#   - Node dependencies installation
+#   - Frontend build and artifact generation
+#   - Runtime image configuration with static file serving
+#
+# Note: This is a placeholder file. No implementation code is included.

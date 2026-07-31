@@ -1,0 +1,20 @@
+{
+  "name": "sentinel-siem",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Enterprise Security Information and Event Management Platform",
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "setup": "bash scripts/setup_dev.sh",
+    "dev": "concurrently \"make dev-backend\" \"make dev-frontend\"",
+    "lint": "make lint",
+    "format": "make format",
+    "test": "make test",
+    "security": "make security"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.0"
+  }
+}

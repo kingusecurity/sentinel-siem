@@ -1,0 +1,13 @@
+# Sentinel SIEM — Backend Service Dockerfile
+#
+# Purpose: Defines the container image for the backend (API / processing) service.
+# This Dockerfile uses a multi-stage build to compile and package the backend
+# application into a minimal production image.
+#
+# Contents:
+#   - Base image selection and build stage
+#   - Dependency installation
+#   - Application packaging
+#   - Runtime image configuration
+#
+# Note: This is a placeholder file. No implementation code is included.

@@ -1,0 +1,13 @@
+# Sentinel SIEM — Development Docker Compose Configuration
+#
+# Purpose: Defines the development-grade multi-container deployment for the
+# Sentinel SIEM platform. This file extends the production compose with debug
+# tooling, hot-reload, and relaxed resource limits for local development.
+#
+# Contents:
+#   - Service overrides for development (debug ports, verbose logging)
+#   - Volume mounts for live code reloading
+#   - Development-specific environment variables
+#   - Supplementary services (e.g., API mock, admin tools)
+#
+# Note: This is a placeholder file. No implementation code is included.

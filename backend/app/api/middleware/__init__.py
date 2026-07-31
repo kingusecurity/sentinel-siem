@@ -1,0 +1,1 @@
+"""Middleware for request processing, authentication, and error handling."""

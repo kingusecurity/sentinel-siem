@@ -1,0 +1,5 @@
+# Release Workflow
+#
+# This workflow automates the release process for Sentinel SIEM.
+# It builds versioned artifacts, generates changelogs, and publishes
+# releases to GitHub when a new tag is pushed.

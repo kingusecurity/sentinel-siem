@@ -1,0 +1,5 @@
+# Continuous Integration (CI) Workflow
+#
+# This workflow runs on every push and pull request to validate the codebase.
+# It executes linting, unit tests, and integration tests to ensure code quality.
+# No deployment steps are included in this workflow.

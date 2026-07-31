@@ -1,0 +1,1 @@
+"""Shared types, constants, and models used application-wide."""

@@ -1,0 +1,39 @@
+# ──────────────────────────────────────────────────────────────
+# Sentinel SIEM — Python Project Configuration
+# ──────────────────────────────────────────────────────────────
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sentinel-siem"
+version = "0.1.0"
+description = "Enterprise Security Information and Event Management Platform"
+readme = "README.md"
+license = { text = "Proprietary" }
+requires-python = ">=3.14"
+
+[tool.hatch.build.targets.wheel]
+packages = ["backend/src"]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "S", "B", "A", "C4", "PT", "RUF"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "backend/tests"]
+asyncio_mode = "auto"
+
+[tool.coverage.run]
+source = ["backend/src"]
+
+[tool.coverage.report]
+fail_under = 80
