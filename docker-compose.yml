@@ -1,83 +1,184 @@
 # ──────────────────────────────────────────────────────────────
-# Sentinel SIEM — Docker Compose (Base)
-# Development and infrastructure orchestration
+# Sentinel SIEM — Docker Compose (Development)
+# Full local development environment with all services.
+#
+# Usage:
+#   docker compose up -d              Start all services
+#   docker compose up -d backend      Start only backend
+#   docker compose logs -f backend    Tail backend logs
+#   docker compose down               Stop all services
+#   docker compose down -v            Stop and remove volumes
+#
+# Services:
+#   backend    — FastAPI application (Python 3.14)
+#   frontend   — React/Vite dev server (Node 22)
+#   postgres   — PostgreSQL 16 database
+#   redis      — Redis 7 cache/broker
+#   pgadmin    — Database admin UI (dev only)
 # ──────────────────────────────────────────────────────────────
 
-version: "3.9"
-
 services:
-  # ── PostgreSQL ─────────────────────────────────────────
+  # ── Backend ──────────────────────────────────────────────────
+  backend:
+    build:
+      context: .
+      dockerfile: deployment/docker/Dockerfile.backend
+      target: development
+    container_name: sentinel-backend
+    restart: unless-stopped
+    ports:
+      - "${API_PORT:-8000}:8000"
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-sentinel}:${POSTGRES_PASSWORD:-sentinel_secret}@postgres:5432/${POSTGRES_DB:-sentinel}
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/1
+      - CELERY_RESULT_BACKEND=redis://redis:6379/2
+    volumes:
+      - ./backend:/app/backend
+      - ./pyproject.toml:/app/pyproject.toml
+      - backend-logs:/app/logs
+      - backend-data:/app/data
+    networks:
+      - frontend-network
+      - backend-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  # ── Frontend ─────────────────────────────────────────────────
+  frontend:
+    build:
+      context: .
+      dockerfile: deployment/docker/Dockerfile.frontend
+      target: development
+    container_name: sentinel-frontend
+    restart: unless-stopped
+    ports:
+      - "${VITE_PORT:-3000}:3000"
+    env_file:
+      - frontend/.env
+    environment:
+      - VITE_API_BASE_URL=http://localhost:${API_PORT:-8000}
+      - VITE_WS_BASE_URL=ws://localhost:${API_PORT:-8000}
+    volumes:
+      - ./frontend:/app
+      - frontend-node-modules:/app/node_modules
+      - frontend-logs:/app/logs
+    networks:
+      - frontend-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # ── PostgreSQL ───────────────────────────────────────────────
   postgres:
     image: postgres:16-alpine
-    environment:
-      POSTGRES_DB: sentinel
-      POSTGRES_USER: sentinel
-      POSTGRES_PASSWORD: password
+    container_name: sentinel-postgres
+    restart: unless-stopped
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5432}:5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-sentinel}
+      POSTGRES_USER: ${POSTGRES_USER:-sentinel}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sentinel_secret}
+      PGDATA: /var/lib/postgresql/data/pgdata
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - backend-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U sentinel -d sentinel"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sentinel} -d ${POSTGRES_DB:-sentinel}"]
       interval: 10s
       timeout: 5s
       retries: 5
-    networks:
-      - sentinel-network
+      start_period: 10s
 
-  # ── Redis ───────────────────────────────────────────────
+  # ── Redis ────────────────────────────────────────────────────
   redis:
     image: redis:7-alpine
+    container_name: sentinel-redis
+    restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "${REDIS_PORT:-6379}:6379"
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
     volumes:
-      - redis_data:/data
+      - redis-data:/data
+    networks:
+      - backend-network
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
-    networks:
-      - sentinel-network
+      start_period: 5s
 
-  # ── MinIO (S3-compatible) ──────────────────────────────
-  minio:
-    image: minio/minio:latest
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
+  # ── pgAdmin (Development Only) ──────────────────────────────
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: sentinel-pgadmin
+    restart: unless-stopped
+    profiles:
+      - dev
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "${PGADMIN_PORT:-5050}:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@sentinel.local}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
     volumes:
-      - minio_data:/data
-    healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      - pgadmin-data:/var/lib/pgadmin
     networks:
-      - sentinel-network
-
-  # ── Flower (Celery Monitoring) ──────────────────────────
-  flower:
-    image: celery/flower:latest
-    command: celery -A sentinel flower --port=5555
-    ports:
-      - "5555:5555"
-    environment:
-      CELERY_BROKER_URL: redis://redis:6379/1
+      - backend-network
     depends_on:
-      - redis
-    networks:
-      - sentinel-network
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/misc/ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
 
+# ── Volumes ─────────────────────────────────────────────────
 volumes:
-  postgres_data:
-  redis_data:
-  minio_data:
+  postgres-data:
+    driver: local
+  redis-data:
+    driver: local
+  pgadmin-data:
+    driver: local
+  backend-logs:
+    driver: local
+  backend-data:
+    driver: local
+  frontend-node-modules:
+    driver: local
+  frontend-logs:
+    driver: local
 
+# ── Networks ────────────────────────────────────────────────
 networks:
-  sentinel-network:
+  # Frontend network: frontend <-> backend communication
+  frontend-network:
     driver: bridge
+    name: sentinel-frontend-network
+
+  # Backend network: backend <-> postgres, redis, pgadmin
+  backend-network:
+    driver: bridge
+    name: sentinel-backend-network
+    internal: true

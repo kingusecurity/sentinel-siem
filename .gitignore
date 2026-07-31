@@ -216,3 +216,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ── Docker ────────────────────────────────────────────────────
+docker-compose.override.yml
+
+# ── Sentinel SIEM ────────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+frontend/.env
+!frontend/.env.example
+!frontend/.env

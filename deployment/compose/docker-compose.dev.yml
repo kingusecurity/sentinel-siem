@@ -1,13 +1,48 @@
-# Sentinel SIEM — Development Docker Compose Configuration
+# ──────────────────────────────────────────────────────────────
+# Sentinel SIEM — Docker Compose (Development Overlay)
+# Extends base compose with development-specific overrides.
 #
-# Purpose: Defines the development-grade multi-container deployment for the
-# Sentinel SIEM platform. This file extends the production compose with debug
-# tooling, hot-reload, and relaxed resource limits for local development.
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
 #
-# Contents:
-#   - Service overrides for development (debug ports, verbose logging)
-#   - Volume mounts for live code reloading
-#   - Development-specific environment variables
-#   - Supplementary services (e.g., API mock, admin tools)
-#
-# Note: This is a placeholder file. No implementation code is included.
+# Or simply use the root docker-compose.yml which includes dev settings.
+# ──────────────────────────────────────────────────────────────
+
+services:
+  backend:
+    build:
+      target: development
+    volumes:
+      - ./backend:/app/backend
+      - ./pyproject.toml:/app/pyproject.toml
+    environment:
+      - SENTINEL_ENV=development
+      - SENTINEL_DEBUG=true
+      - LOG_LEVEL=DEBUG
+      - LOG_FORMAT=console
+      - DATABASE_ECHO=true
+    command: >
+      python -m uvicorn app:main
+      --host 0.0.0.0
+      --port 8000
+      --reload
+      --reload-dir /app/backend
+      --log-level debug
+
+  frontend:
+    build:
+      target: development
+    volumes:
+      - ./frontend:/app
+      - frontend-node-modules:/app/node_modules
+    environment:
+      - VITE_ENVIRONMENT=development
+    command: pnpm dev --host 0.0.0.0 --port 3000
+
+  postgres:
+    ports:
+      - "5432:5432"
+
+  redis:
+    ports:
+      - "6379:6379"
