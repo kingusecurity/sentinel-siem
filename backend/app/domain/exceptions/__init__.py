@@ -1,0 +1,1 @@
+"""Domain-specific exceptions for business rule violations and domain errors."""

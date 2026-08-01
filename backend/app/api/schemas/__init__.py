@@ -1,0 +1,1 @@
+"""API schema definitions for request/response validation and serialization."""

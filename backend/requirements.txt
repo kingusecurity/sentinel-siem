@@ -1,0 +1,51 @@
+# ──────────────────────────────────────────────────────────────
+# Sentinel SIEM — Backend Runtime Dependencies
+# Generated from backend/pyproject.toml
+# For production installs, prefer: pip install -e .
+# ──────────────────────────────────────────────────────────────
+
+# ── Web Framework ─────────────────────────────────────────────
+fastapi>=0.115.0,<1.0.0
+uvicorn[standard]>=0.34.0,<1.0.0
+
+# ── Data Validation & Settings ────────────────────────────────
+pydantic>=2.10.0,<3.0.0
+pydantic-settings>=2.7.0,<3.0.0
+
+# ── Database ──────────────────────────────────────────────────
+sqlalchemy[asyncio]>=2.0.36,<3.0.0
+asyncpg>=0.30.0,<1.0.0
+alembic>=1.14.0,<2.0.0
+
+# ── Caching & Message Broker ──────────────────────────────────
+redis[hiredis]>=5.2.0,<6.0.0
+celery[redis]>=5.4.0,<6.0.0
+
+# ── Structured Logging ────────────────────────────────────────
+structlog>=24.4.0,<25.0.0
+rich>=13.9.0,<14.0.0
+
+# ── HTTP Client ───────────────────────────────────────────────
+httpx>=0.28.0,<1.0.0
+httpx-sse>=0.4.0,<1.0.0
+
+# ── Serialization ─────────────────────────────────────────────
+orjson>=3.10.0,<4.0.0
+
+# ── Security ──────────────────────────────────────────────────
+python-jose[cryptography]>=3.3.0,<4.0.0
+passlib[bcrypt]>=1.7.4,<2.0.0
+python-multipart>=0.0.18
+
+# ── Utilities ─────────────────────────────────────────────────
+python-dotenv>=1.0.1,<2.0.0
+click>=8.1.0,<9.0.0
+tenacity>=9.0.0,<10.0.0
+python-dateutil>=2.9.0,<3.0.0
+pytz>=2024.2
+
+# ── Observability ─────────────────────────────────────────────
+prometheus-client>=0.21.0,<1.0.0
+
+# ── GeoIP ─────────────────────────────────────────────────────
+geoip2>=4.8.0,<5.0.0

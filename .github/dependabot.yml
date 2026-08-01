@@ -1,0 +1,111 @@
+# ──────────────────────────────────────────────────────────────
+# Sentinel SIEM — Dependabot Configuration
+# Automated dependency updates with grouped PRs and scheduling.
+# ──────────────────────────────────────────────────────────────
+
+version: 2
+
+updates:
+  # ── Python (Backend) ──────────────────────────────────────
+  - package-ecosystem: pip
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: UTC
+    open-pull-requests-limit: 10
+    reviewers:
+      - "sentinel-siem/backend-team"
+    labels:
+      - "dependencies"
+      - "python"
+      - "automated"
+    groups:
+      python-minor:
+        update-types:
+          - "minor"
+          - "patch"
+        labels:
+          - "dependencies"
+          - "python"
+      python-major:
+        update-types:
+          - "major"
+        labels:
+          - "dependencies"
+          - "python"
+          - "breaking-change"
+
+  # ── Node.js (Frontend) ────────────────────────────────────
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: UTC
+    open-pull-requests-limit: 10
+    reviewers:
+      - "sentinel-siem/frontend-team"
+    labels:
+      - "dependencies"
+      - "javascript"
+      - "automated"
+    groups:
+      node-minor:
+        update-types:
+          - "minor"
+          - "patch"
+        labels:
+          - "dependencies"
+          - "javascript"
+      node-major:
+        update-types:
+          - "major"
+        labels:
+          - "dependencies"
+          - "javascript"
+          - "breaking-change"
+
+  # ── GitHub Actions ────────────────────────────────────────
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: UTC
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "ci"
+      - "automated"
+    groups:
+      actions:
+        patterns:
+          - "*"
+        labels:
+          - "dependencies"
+          - "ci"
+
+  # ── Docker ────────────────────────────────────────────────
+  - package-ecosystem: docker
+    directory: /deployment/docker
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: UTC
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "docker"
+      - "automated"
+    groups:
+      docker:
+        patterns:
+          - "*"
+        labels:
+          - "dependencies"
+          - "docker"

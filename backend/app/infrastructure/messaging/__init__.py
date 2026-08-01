@@ -1,0 +1,1 @@
+"""Message queue and event bus infrastructure for asynchronous communication."""

@@ -1,0 +1,5 @@
+# CODEOWNERS
+#
+# This file defines code owners for the Sentinel SIEM project.
+# GitHub uses this file to determine who must review PRs that modify
+# files matching the specified patterns.

@@ -1,0 +1,1 @@
+"""Domain services that encapsulate business logic that does not belong to a single entity."""

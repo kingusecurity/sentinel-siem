@@ -1,0 +1,147 @@
+# ──────────────────────────────────────────────────────────────
+# Sentinel SIEM — Release Workflow
+# Automates versioned releases: builds, tags, changelog, and
+# publishes to GitHub Releases and container registry.
+#
+# STATUS: TEMPLATE — Enable by removing the if: false guard.
+# Trigger: push a tag matching v*.*.* (e.g., v1.0.0)
+# ──────────────────────────────────────────────────────────────
+
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+# ── DISABLED: Remove the line below to enable ───────────────
+# To activate: delete the next line or change to: if: github.ref_type == 'tag'
+if: false
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  BACKEND_IMAGE: ghcr.io/${{ github.repository }}/backend
+  FRONTEND_IMAGE: ghcr.io/${{ github.repository }}/frontend
+
+jobs:
+  # ── Validate CI Before Release ─────────────────────────────
+  pre-release:
+    name: Pre-release Checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate tag format
+        run: |
+          TAG="${GITHUB_REF#refs/tags/v}"
+          if [[ ! "$TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Invalid tag format: $TAG. Expected semver (e.g., 1.0.0)"
+            exit 1
+          fi
+          echo "Tag version: $TAG"
+
+      - name: Check changelog
+        run: |
+          if ! grep -q "## \[${GITHUB_REF#refs/tags/}\]" CHANGELOG.md 2>/dev/null; then
+            echo "::warning::No changelog entry found for ${GITHUB_REF#refs/tags/}"
+          fi
+
+  # ── Build & Push Docker Images ─────────────────────────────
+  docker-release:
+    name: Release Images
+    runs-on: ubuntu-latest
+    needs: [pre-release]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract version from tag
+        id: version
+        run: echo "version=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push backend
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deployment/docker/Dockerfile.backend
+          target: production
+          push: true
+          tags: |
+            ${{ env.BACKEND_IMAGE }}:${{ steps.version.outputs.version }}
+            ${{ env.BACKEND_IMAGE }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build and push frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deployment/docker/Dockerfile.frontend
+          target: production
+          push: true
+          tags: |
+            ${{ env.FRONTEND_IMAGE }}:${{ steps.version.outputs.version }}
+            ${{ env.FRONTEND_IMAGE }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ── Create GitHub Release ──────────────────────────────────
+  github-release:
+    name: GitHub Release
+    runs-on: ubuntu-latest
+    needs: [docker-release]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract changelog for version
+        id: changelog
+        run: |
+          VERSION="${GITHUB_REF#refs/tags/}"
+          # Extract changelog section between this version and the next
+          awk "/^## \[${VERSION}\]/{found=1; next} /^## \[/{if(found) exit} found{print}" CHANGELOG.md > release_notes.md
+          if [ ! -s release_notes.md ]; then
+            echo "Release ${VERSION}" > release_notes.md
+          fi
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: release_notes.md
+          draft: false
+          prerelease: ${{ contains(github.ref, '-') }}
+          generate_release_notes: true
+
+  # ── Notify ─────────────────────────────────────────────────
+  notify:
+    name: Notify
+    runs-on: ubuntu-latest
+    needs: [github-release]
+    if: always()
+    steps:
+      - name: Release summary
+        run: |
+          echo "## Release Complete" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Version:** ${GITHUB_REF#refs/tags/}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Backend image:** \`${{ env.BACKEND_IMAGE }}:${{ github.ref_name }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Frontend image:** \`${{ env.FRONTEND_IMAGE }}:${{ github.ref_name }}\`" >> "$GITHUB_STEP_SUMMARY"

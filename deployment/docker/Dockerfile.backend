@@ -1,0 +1,123 @@
+# ──────────────────────────────────────────────────────────────
+# Sentinel SIEM — Backend Dockerfile
+# Multi-stage build: development + production
+# ──────────────────────────────────────────────────────────────
+
+# ── Stage 1: Base ────────────────────────────────────────────
+# Shared foundation for both dev and prod builds.
+# Installs system dependencies, creates non-root user, sets workdir.
+FROM python:3.14-slim AS base
+
+# Prevent Python from writing .pyc files and enable unbuffered output
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONFAULTHANDLER=1 \
+    PYTHONHASHSEED=random
+
+# Install system dependencies required for asyncpg, hiredis, and geoip2
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        curl \
+        build-essential \
+        libpq-dev \
+        gcc \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create non-root user and group
+RUN groupadd --gid 1000 sentinel && \
+    useradd --uid 1000 --gid sentinel --shell /bin/bash --create-home sentinel
+
+WORKDIR /app
+
+# ── Stage 2: Dependencies ────────────────────────────────────
+# Install Python dependencies in a dedicated layer for caching.
+FROM base AS dependencies
+
+COPY backend/requirements.txt /tmp/requirements.txt
+COPY backend/requirements-dev.txt /tmp/requirements-dev.txt
+
+# Install production dependencies to a virtual environment
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r /tmp/requirements.txt
+
+# ── Stage 3: Development ─────────────────────────────────────
+# Full development environment with hot-reload, debug tools, and
+# all dev dependencies installed. Mount source code as volume.
+FROM base AS development
+
+COPY --from=dependencies /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+# Install dev dependencies on top of production deps
+COPY backend/requirements-dev.txt /tmp/requirements-dev.txt
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r /tmp/requirements-dev.txt
+
+# Copy application source (overridden by volume mount in dev)
+COPY backend/ /app/backend/
+COPY pyproject.toml /app/pyproject.toml
+
+# Create directories for runtime data
+RUN mkdir -p /app/logs /app/data && \
+    chown -R sentinel:sentinel /app
+
+# Switch to non-root user
+USER sentinel
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
+    CMD curl -f http://localhost:8000/health || exit 1
+
+CMD ["python", "-m", "uvicorn", "app:main", "--host", "0.0.0.0", "--port", "8000", "--reload", "--log-level", "info"]
+
+# ── Stage 4: Production Build ────────────────────────────────
+# Build wheel/package for production deployment.
+FROM dependencies AS production-build
+
+COPY backend/ /build/backend/
+COPY pyproject.toml /build/pyproject.toml
+COPY backend/pyproject.toml /build/backend/pyproject.toml
+
+WORKDIR /build/backend
+RUN pip install --no-cache-dir build && \
+    python -m build --wheel --outdir /build/dist
+
+# ── Stage 5: Production ──────────────────────────────────────
+# Minimal production image. No build tools, no source code,
+# only the installed wheel and runtime dependencies.
+FROM base AS production
+
+# Remove build dependencies
+RUN apt-get purge -y --auto-remove build-essential gcc && \
+    rm -rf /var/lib/apt/lists/*
+
+# Copy only the virtual environment from dependencies stage
+COPY --from=dependencies /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+# Copy application source
+COPY backend/ /app/backend/
+COPY pyproject.toml /app/pyproject.toml
+
+# Create required directories with correct ownership
+RUN mkdir -p /app/logs /app/data /app/tmp && \
+    chown -R sentinel:sentinel /app
+
+# Set ownership for the venv so the non-root user can access it
+RUN chown -R sentinel:sentinel /opt/venv
+
+# Switch to non-root user
+USER sentinel
+
+WORKDIR /app
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
+    CMD curl -f http://localhost:8000/health || exit 1
+
+CMD ["python", "-m", "uvicorn", "app:main", "--host", "0.0.0.0", "--port", "8000", "--workers", "4", "--log-level", "warning"]
