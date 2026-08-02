@@ -1,1 +1,4 @@
-"""API schema definitions for request/response validation and serialization."""
+"""API Schemas for Sentinel SIEM.
+
+Request and response DTOs.
+"""

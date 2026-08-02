@@ -1,1 +1,4 @@
-"""API route definitions and endpoint handlers."""
+"""API Routers for Sentinel SIEM.
+
+Versioned API router definitions.
+"""
